@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+        }
+
+        .graph {
+            display: block;
+            margin: auto;
+            background-color: white;
+        }
+
+        .axis path,
+        .axis line {
+            fill: none;
+            stroke: #000;
+            shape-rendering: crispEdges;
+        }
+
+        .dot {
+            stroke: #000;
+            opacity: 0.8;
+        }
+
+        #tooltip {
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/5.0.0/d3.min.js"></script>
+    <script>
+        const data = d3
+            // Pega os dados
+            .json("https://raw.githubusercontent.com/freeCodeCamp/ProjectReferenceData/master/cyclist-data.json")
+
+            .then(dataset => {
+                // Converte o tempo de string para objeto Date
+                dataset.forEach((d) => {
+                    d.Time = d3.timeParse('%M:%S')(d.Time);
+                });
+                console.log(dataset);
+
+                // Tamanho do grafico
+                var w = 700;
+                var h = 500;
+                var padding = 40;
+
+                // Metodo de escala do eixo Y
+                var scaleY = d3.scaleTime()
+                    .domain(
+                        d3.extent(dataset, (d) => d.Time)
+                    )
+                    .range([padding, h - padding]);
+
+                // Metodo de escala do eixo X
+                var scaleX = d3.scaleLinear()
+                    .domain(
+                        [
+                            d3.min(dataset, (d) => d.Year - 1),
+                            d3.max(dataset, (d) => d.Year + 1)
+                        ])
+                    .range([padding, w]);
+
+                var yAxis = d3.axisLeft()
+                    .scale(scaleY)
+                    .tickFormat(d3.timeFormat('%M:%S'));
+
+                var xAxis = d3.axisBottom()
+                    .scale(scaleX)
+                    .tickFormat(d3.format('d'));
+
+                const svg = d3
+                    .select('body')
+                    .append('svg')
+                    .attr('width', w)
+                    .attr('height', h)
+                    .attr('id', 'title');
+
+
+                svg.append('g')
+                    .attr('class', 'x-axis')
+                    .attr('id', 'x-axis')
+                    .call(xAxis)
+                    .attr('transform', 'translate(0, ' + (h - padding) + ')')
+                    .append('text')
+                    ;
+
+
+                svg.append('g')
+                    .attr('class', 'y-axis')
+                    .attr('id', 'y-axis')
+                    .call(yAxis)
+                    .attr('transform', 'translate(' + padding + ',0 )')
+                    .append('text')
+                    .text('Time in Minutes')
+                    .attr('transform', 'rotate(-90)')
+                    .style('text-anchor', 'end')
+                    .attr('x', w)
+                    .attr('y', 0)
+                    ;
+
+
+                var tooltip = d3.select("body")
+                    .append("div")
+                    .attr("id", "tooltip")
+                    .style("position", "absolute")
+                    .style("visibility", "hidden")
+                    .style("z-index", "10")
+                    .style("background", "#000")
+                    .text("a simple tooltip");
+
+                svg
+                    .selectAll('circle')
+                    .data(dataset)
+                    .enter()
+                    .append('circle')
+                    .attr('class', 'dot')
+                    .attr('data-xvalue', (d) => d.Year)
+                    .attr('data-yvalue', (d) => d.Time.toISOString())
+                    .attr('cx', (d, i) => scaleX(d.Year))
+                    .attr('cy', (d, i) => scaleY(d.Time))
+                    .attr('r', 5)
+                    .on("mouseover", (d) => {
+                        tooltip
+                            .style("visibility", "visible")
+                            .attr("data-year", d.Year)
+                            .style('left', d3.event.pageX - 20 + 'px')
+                            .style('top', d3.event.pageY - 20 + 'px');
+                        console.log(d.Name)
+                        tooltip
+                            .text(
+                                d.Name
+                                +
+                                ': ' +
+                                d.Nationality +
+                                '\n' +
+                                'Year: ' +
+                                d.Year +
+                                ', Time: ' +
+                                d3.timeFormat('%M:%S')(d.Time) +
+                                (d.Doping ? '\n' + d.Doping : '')
+                            )
+                            ;
+                    })
+                    .on("mouseout", (event, d) => {
+                        tooltip
+                            .style("visibility", "hidden")
+                            .attr("data-year", d.Year)
+
+                    })
+
+
+                svg
+                    .append('text')
+                    .attr('transform', 'translate(' + (w / 2) + ',' + (h) + ')')
+                    .text('Legend')
+                    .attr('id', 'legend')
+            }
+            );
+    </script>
+    <script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+</body>
+
+</html>
